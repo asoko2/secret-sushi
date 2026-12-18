@@ -1,11 +1,11 @@
-// Paste the config from Firebase console → Project settings → Your apps → Web app.
-// These values are not secret: Firebase web configs are meant to be public.
-// Access is controlled by the rules in firestore.rules.
+// Firebase web config. These values are public by design (they ship to every browser);
+// access is controlled by the rules in firestore.rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyCcG3fhNMkXzg4h786IQPdMo1q1u3rxzEE",
+  authDomain: "secret-sushi.firebaseapp.com",
+  projectId: "secret-sushi",
+  storageBucket: "secret-sushi.firebasestorage.app",
+  messagingSenderId: "393046144820",
+  appId: "1:393046144820:web:29a06782af109c2c7c1761",
+  measurementId: "G-BXV7M9SSCT"
 };
