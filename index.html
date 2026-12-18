@@ -300,6 +300,12 @@ function renderSheet() {
         ${r.lines.filter(l => ITEMS[l.item]).map(l => `<div class="rl"><span class="t">${l.qty}× ${esc(ITEMS[l.item].n)}<small>${esc(whoTxt(l.who || {}))}</small></span><button data-again="${l.item}" data-n="${(l.who || {})[me] || 1}">+ Again</button></div>`).join('')}
         <div class="acts"><button class="btn" data-repeat="${esc(r.id)}">Repeat my part of round ${r.n}</button></div></div>`;
     }
+    const prev = {};
+    rounds.filter(r => r.meal !== meal).forEach(r => { const g = (prev[r.meal] ||= { n: 0, pcs: 0, at: 0 }); g.n++; g.pcs += r.lines.reduce((s, l) => s + (+l.qty || 0), 0); g.at = Math.max(g.at, r.at); });
+    const pm = Object.entries(prev).sort((a, b) => b[1].at - a[1].at);
+    if (pm.length) {
+      html += `<div class="grp">Earlier meals</div>` + pm.map(([m, g]) => `<div class="rl"><span class="t">${new Date(g.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<small>${g.n} round${g.n > 1 ? 's' : ''} · ${g.pcs} pcs</small></span><button data-restore="${esc(m)}">Bring back</button></div>`).join('');
+    }
     html += `<div class="acts"><button class="btn warn" id="mealBtn">${confirmMeal ? 'Tap again: clears this list for everyone' : 'Start a new meal'}</button></div>`;
     body.innerHTML = html;
   }
@@ -315,6 +321,7 @@ $('sheetBody').addEventListener('click', async e => {
   }
   if (t.id === 'sendBtn') { if (!confirmSend) { confirmSend = true; renderSheet(); setTimeout(() => { confirmSend = false; renderSheet(); }, 4000); return; } confirmSend = false; sendRound(); return; }
   if (t.id === 'mealBtn') { if (!confirmMeal) { confirmMeal = true; renderSheet(); setTimeout(() => { confirmMeal = false; renderSheet(); }, 4000); return; } confirmMeal = false; newMeal(); return; }
+  if (t.dataset.restore) { restoreMeal(t.dataset.restore); return; }
   if (t.dataset.again) { setMine(t.dataset.again, mine(t.dataset.again) + (+t.dataset.n || 1)); toast('Added to round ' + (mealRounds().length + 1)); return; }
   if (t.dataset.repeat) {
     const r = rounds.find(x => x.id === t.dataset.repeat); if (!r) return;
@@ -341,6 +348,13 @@ async function newMeal() {
   meal = m; cart = {}; ticks.clear(); ls.set('ss.ticks.' + TABLE, []);
   if (mode === 'local') { saveLocal(); render(); return; }
   try { await db.doc('meta/current').set({ meal: m, started: Date.now(), by: me }); await Promise.all(docs.map(d => db.doc('cart/' + d).delete().catch(() => {}))); toast('New meal started'); }
+  catch (e) { writeFailed(e); }
+  render();
+}
+async function restoreMeal(m) {
+  meal = m; ticks.clear(); ls.set('ss.ticks.' + TABLE, []);
+  if (mode === 'local') { saveLocal(); render(); toast('Earlier meal is back'); return; }
+  try { await db.doc('meta/current').set({ meal: m, started: Date.now(), by: me }); toast('Earlier meal is back'); }
   catch (e) { writeFailed(e); }
   render();
 }
