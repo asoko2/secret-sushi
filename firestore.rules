@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each table lives at tables/<random id from the link>. Anyone who has the link can read and edit that table.
+    // Nobody can list tables, so a table is only reachable by its link.
+    match /tables/{table}/{col}/{id} {
+      function okTable() { return table.matches('^[A-Za-z0-9]{6,40}$'); }
+      function okCol() { return col in ['cart', 'rounds', 'meta']; }
+      allow get, list: if okTable() && okCol();
+      allow delete: if okTable() && col == 'cart';
+      allow create, update: if okTable() && okCol()
+        && id.size() <= 120
+        && request.resource.data.keys().size() <= 8
+        && (col != 'cart' || (request.resource.data.qty is int && request.resource.data.qty > 0 && request.resource.data.qty <= 30
+                              && request.resource.data.who is string && request.resource.data.who.size() <= 20))
+        && (col != 'rounds' || (request.resource.data.lines is list && request.resource.data.lines.size() <= 200));
+    }
+  }
+}

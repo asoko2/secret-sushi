@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Sushi next round</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121011;--card:#1d1a1b;--line:#2e2a2b;--ink:#f5efe8;--mut:#a59a92;--acc:#ff7a45;--acc-ink:#1a0d06;--ok:#7fc8a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 0 10px;background:radial-gradient(120% 140% at 100% 0,#3a1b10 0,var(--bg) 60%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{font-size:13px;color:var(--mut);letter-spacing:.02em}
+h1{font-size:40px;line-height:1.05;margin:4px 0 2px;font-weight:700}
+h1 b{color:var(--acc)}
+.sub{color:var(--mut);font-size:14px;margin:0}
+.me{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;font-size:14px;min-height:44px}
+.me button+button{background:var(--acc);color:var(--acc-ink);font-weight:700}
+.me button{background:#2a2526;border-radius:999px;padding:6px 12px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.dot.on{background:var(--ok)}
+.banner{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#2b1f17;border:1px solid #5a3a26;font-size:14px;display:none}
+.banner.show{display:block}
+.search{margin-top:12px;width:100%;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div>
+      <div class="brand">Secret Sushi · Premium AYCE</div>
+      <h1 id="roundTitle">Round <b>1</b></h1>
+      <p class="sub" id="roundSub">Add what you want, then read it out together.</p>
+    </div>
+    <div class="me"><span class="dot" id="syncDot" title="Sync status"></span><span id="meName">…</span><button id="renameBtn" aria-label="Change your name">Change</button><button id="inviteBtn">Invite</button></div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <input class="search" id="search" type="search" placeholder="Search the menu (salmon, ramen, gyoza…)" aria-label="Search the menu">
+</div></header>
+
+<style>
+.cats{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.cats .wrap{display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+.cats button{flex:none;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;min-height:40px;white-space:nowrap}
+.cats button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section.cat{padding-top:22px;scroll-margin-top:64px}
+.cat h2{font-size:24px;margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cat h2 small{font-size:14px;color:var(--mut);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.has{border-color:var(--acc)}
+.ph{position:relative;aspect-ratio:1;background:#000}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.new{position:absolute;top:8px;left:8px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.tot{position:absolute;top:8px;right:8px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;padding:0 8px}
+.info{padding:9px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nm{font-size:14px;font-weight:500;line-height:1.25;flex:1}
+.oth{font-size:12px;color:var(--mut);min-height:0}
+.add{width:100%;min-height:44px;border-radius:10px;background:#2a2526;font-weight:500}
+.add:hover{background:#352e2f}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--acc);color:var(--acc-ink);border-radius:10px;min-height:44px}
+.step button{width:44px;height:44px;font-size:22px;font-weight:700;color:var(--acc-ink)}
+.step span{font-weight:700;font-size:17px}
+.empty{color:var(--mut);padding:30px 0;text-align:center;display:none}
+</style>
+<nav class="cats" aria-label="Menu categories"><div class="wrap" id="cats"></div></nav>
+<main class="wrap" id="menu"></main>
+<p class="wrap empty" id="noHits">No dish matches that search.</p>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button{display:flex;width:100%;max-width:620px;margin:0 auto;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 18px;min-height:56px;font-weight:700;box-shadow:0 8px 30px #0008}
+.bar .cnt{background:var(--acc);color:var(--acc-ink);border-radius:999px;padding:2px 10px;font-size:14px}
+</style>
+<div class="bar"><button id="openSheet"><span id="barTxt">Round 1 · nothing yet</span><span class="cnt" id="barCnt">0</span></button></div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
+.sheet.show{display:flex}
+.sh-head{border-bottom:1px solid var(--line)}
+.sh-head .wrap{display:flex;align-items:center;gap:8px;padding-top:10px;padding-bottom:10px}
+.tabs{display:flex;gap:6px;flex:1}
+.tabs button{padding:8px 14px;border-radius:999px;min-height:44px;font-weight:500;color:var(--mut)}
+.tabs button.on{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.close{width:44px;height:44px;border-radius:50%;background:var(--card);font-size:22px}
+.sh-body{flex:1;overflow:auto}
+.sh-body .wrap{max-width:720px;padding-bottom:30px}
+.hint{color:var(--mut);font-size:14px;margin:14px 0 6px}
+.grp{font-size:13px;color:var(--mut);margin:18px 0 4px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid #221e1f;min-height:56px}
+.row img{width:44px;height:44px;border-radius:8px;flex:none;object-fit:cover}
+.row .q{font-size:26px;font-weight:700;min-width:48px;color:var(--acc)}
+.row .t{flex:1;font-size:19px;font-weight:500;line-height:1.2}
+.row .t small{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-top:2px}
+.row .ck{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-weight:700}
+.row.done{opacity:.45}.row.done .t{text-decoration:line-through}
+.row.done .ck{background:var(--ok);border-color:var(--ok);color:#06150d}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{flex:1 1 200px;min-height:50px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:500;padding:10px 14px}
+.btn.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.btn.warn{background:#4a1d14;border-color:#8a3420}
+.totline{display:flex;justify-content:space-between;margin-top:14px;font-size:15px;color:var(--mut)}
+.rnd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.rnd h3{margin:0;font-size:18px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rnd h3 small{color:var(--mut);font-weight:400;font-size:14px}
+.rl{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #2a2627}
+.rl:first-of-type{border-top:0}
+.rl .t{flex:1;font-size:15px}
+.rl .t small{color:var(--mut);font-size:12px;display:block}
+.rl button{min-height:40px;padding:0 12px;border-radius:10px;background:#2a2526;font-size:13px;white-space:nowrap}
+.none{color:var(--mut);text-align:center;padding:40px 0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;z-index:30;background:#000b;display:none;place-items:center;padding:16px}
+.modal.show{display:grid}
+.modal form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(380px,100%)}
+.modal h2{margin:0 0 6px;font-size:24px}
+.modal p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.modal input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Order">
+  <div class="sh-head"><div class="wrap">
+    <div class="tabs"><button id="tabNow" class="on">Read out</button><button id="tabPast">Past rounds</button></div>
+    <button class="close" id="closeSheet" aria-label="Close">×</button>
+  </div></div>
+  <div class="sh-body"><div class="wrap" id="sheetBody"></div></div>
+</div>
+<div class="modal" id="nameModal"><form id="nameForm">
+  <h2>Who's ordering?</h2>
+  <p>Your name shows next to what you add, so you both know who wanted what.</p>
+  <input id="nameInput" maxlength="20" placeholder="Your name" autocomplete="nickname" required>
+  <button class="btn main" style="width:100%">Start ordering</button>
+</form></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="firebase-config.js"></script>
+<script id="menuData" type="application/json">[{"c": "Aus Wagyu", "jp": "厳選和牛", "note": "", "items": [{"id": "wagyu-hikiniku-cheese-2pcs", "n": "Wagyu Hikiniku Cheese (2pcs)", "img": "img/wagyu-hikiniku-cheese-2pcs.jpg"}, {"id": "wagyu-hikiniku-2pcs", "n": "Wagyu Hikiniku (2pcs)", "img": "img/wagyu-hikiniku-2pcs.jpg"}, {"id": "special-dry-sukiyaki", "n": "Special Dry Sukiyaki", "img": "img/special-dry-sukiyaki.jpg"}, {"id": "cheese-nikudon", "n": "Cheese Nikudon", "img": "img/cheese-nikudon.jpg"}, {"id": "truffle-onsen-egg-nikudon", "n": "Truffle Onsen Egg Nikudon", "img": "img/truffle-onsen-egg-nikudon.jpg"}, {"id": "cheese-niku-dry-ramen", "n": "Cheese Niku Dry Ramen", "img": "img/cheese-niku-dry-ramen.jpg"}, {"id": "truffle-onsen-egg-niku-dry-ramen", "n": "Truffle Onsen Egg Niku Dry Ramen", "img": "img/truffle-onsen-egg-niku-dry-ramen.jpg"}]}, {"c": "Appetizer", "jp": "前菜", "note": "", "items": [{"id": "edamame", "n": "Edamame", "img": "img/edamame.jpg"}, {"id": "fried-salmon-skin", "n": "Fried Salmon Skin", "img": "img/fried-salmon-skin.jpg"}, {"id": "fried-salmon-skin-mentai", "n": "Fried Salmon Skin Mentai", "img": "img/fried-salmon-skin-mentai.jpg"}, {"id": "chuka-idako", "n": "Chuka Idako", "img": "img/chuka-idako.jpg"}, {"id": "chuka-wakame", "n": "Chuka Wakame", "img": "img/chuka-wakame.jpg"}, {"id": "crispy-salmon-skin", "n": "Crispy Salmon Skin", "img": "img/crispy-salmon-skin.jpg"}, {"id": "gyoza-3pcs", "n": "Gyoza (3pcs)", "img": "img/gyoza-3pcs.jpg"}, {"id": "gyoza-mentai-3pcs", "n": "Gyoza Mentai (3pcs)", "img": "img/gyoza-mentai-3pcs.jpg"}, {"id": "salmon-carpaccio-3pcs", "n": "Salmon Carpaccio (3pcs)", "img": "img/salmon-carpaccio-3pcs.jpg"}, {"id": "chawan-mushi", "n": "Chawan Mushi", "img": "img/chawan-mushi.jpg"}, {"id": "agedashi-tofu", "n": "Agedashi Tofu", "img": "img/agedashi-tofu.jpg"}]}, {"c": "Mini Salad", "jp": "ミニサラダ", "note": "", "items": [{"id": "wakame-salad", "n": "Wakame Salad", "img": "img/wakame-salad.jpg"}, {"id": "salmon-skin-salad", "n": "Salmon Skin Salad", "img": "img/salmon-skin-salad.jpg"}, {"id": "kanikama-salad", "n": "Kanikama Salad", "img": "img/kanikama-salad.jpg"}, {"id": "salmon-kani-salad", "n": "Salmon Kani Salad", "img": "img/salmon-kani-salad.jpg"}]}, {"c": "Sushi", "jp": "寿司", "note": "1 pc each", "items": [{"id": "tamago-sushi", "n": "Tamago Sushi", "img": "img/tamago-sushi.jpg"}, {"id": "aburi-tamago-mentai-sushi", "n": "Aburi Tamago Mentai Sushi", "img": "img/aburi-tamago-mentai-sushi.jpg"}, {"id": "inari", "n": "Inari", "img": "img/inari.jpg"}, {"id": "inari-kanikama-salad", "n": "Inari Kanikama Salad", "img": "img/inari-kanikama-salad.jpg"}, {"id": "inari-tamago-mentai", "n": "Inari Tamago Mentai", "img": "img/inari-tamago-mentai.jpg"}, {"id": "inari-sukiyaki-beef", "n": "Inari Sukiyaki Beef", "img": "img/inari-sukiyaki-beef.jpg"}, {"id": "salmon-sushi", "n": "Salmon Sushi", "img": "img/salmon-sushi.jpg"}, {"id": "aburi-salmon-sushi", "n": "Aburi Salmon Sushi", "img": "img/aburi-salmon-sushi.jpg"}, {"id": "aburi-salmon-cheese-sushi", "n": "Aburi Salmon Cheese Sushi", "img": "img/aburi-salmon-cheese-sushi.jpg"}, {"id": "aburi-salmon-mentai-sushi", "n": "Aburi Salmon Mentai Sushi", "img": "img/aburi-salmon-mentai-sushi.jpg"}, {"id": "ebi-sushi", "n": "Ebi Sushi", "img": "img/ebi-sushi.jpg"}, {"id": "ebi-mentai-sushi", "n": "Ebi Mentai Sushi", "img": "img/ebi-mentai-sushi.jpg"}, {"id": "unagi-sushi", "n": "Unagi Sushi", "img": "img/unagi-sushi.jpg"}, {"id": "salmon-volcano", "n": "Salmon Volcano", "img": "img/salmon-volcano.jpg"}, {"id": "salmon-volcano-cheese", "n": "Salmon Volcano Cheese", "img": "img/salmon-volcano-cheese.jpg"}, {"id": "beef-volcano", "n": "Beef Volcano", "img": "img/beef-volcano.jpg", "new": 1}, {"id": "beef-unagi-bomb", "n": "Beef Unagi Bomb", "img": "img/beef-unagi-bomb.jpg", "new": 1}, {"id": "double-richize-salmon-bomb", "n": "Double Richize Salmon Bomb", "img": "img/double-richize-salmon-bomb.jpg", "new": 1}]}, {"c": "Sashimi", "jp": "刺身", "note": "", "items": [{"id": "tamago-sashimi", "n": "Tamago Sashimi", "img": "img/tamago-sashimi.jpg"}, {"id": "salmon-sashimi", "n": "Salmon Sashimi", "img": "img/salmon-sashimi.jpg"}, {"id": "salmon-sashimi-cube-cut", "n": "Salmon Sashimi Cube Cut", "img": "img/salmon-sashimi-cube-cut.jpg"}, {"id": "salmon-tar-tar", "n": "Salmon Tar-tar", "img": "img/salmon-tar-tar.jpg"}, {"id": "aburi-salmon-truffle", "n": "Aburi Salmon Truffle", "img": "img/aburi-salmon-truffle.jpg"}, {"id": "japanese-roasted-sesame-salmon", "n": "Japanese Roasted Sesame Salmon", "img": "img/japanese-roasted-sesame-salmon.jpg"}]}, {"c": "Gunkan", "jp": "軍艦", "note": "1 pc each", "items": [{"id": "tobiko-gunkan", "n": "Tobiko Gunkan", "img": "img/tobiko-gunkan.jpg"}, {"id": "kanikama-gunkan", "n": "Kanikama Gunkan", "img": "img/kanikama-gunkan.jpg"}, {"id": "salmon-volcano-gunkan", "n": "Salmon Volcano Gunkan", "img": "img/salmon-volcano-gunkan.jpg"}]}, {"c": "Sushi Roll", "jp": "のり巻き", "note": "2 pcs each", "items": [{"id": "salmon-skin-roll", "n": "Salmon Skin Roll", "img": "img/salmon-skin-roll.jpg"}, {"id": "salmon-rock-and-roll", "n": "Salmon Rock and Roll", "img": "img/salmon-rock-and-roll.jpg"}, {"id": "salmon-mentai-roll", "n": "Salmon Mentai Roll", "img": "img/salmon-mentai-roll.jpg"}, {"id": "crispy-skin-roll", "n": "Crispy Skin Roll", "img": "img/crispy-skin-roll.jpg"}, {"id": "chicken-teriyaki-roll", "n": "Chicken Teriyaki Roll", "img": "img/chicken-teriyaki-roll.jpg"}, {"id": "salmon-cream-roll", "n": "Salmon Cream Roll", "img": "img/salmon-cream-roll.jpg"}, {"id": "jumbo-salmon-roll", "n": "Jumbo Salmon Roll", "img": "img/jumbo-salmon-roll.jpg"}, {"id": "shiok-maki", "n": "Shiok Maki", "img": "img/shiok-maki.jpg"}, {"id": "special-ebi-tempura-roll", "n": "Special Ebi Tempura Roll", "img": "img/special-ebi-tempura-roll.jpg"}, {"id": "crunchy-salmon-unagi-roll", "n": "Crunchy Salmon Unagi Roll", "img": "img/crunchy-salmon-unagi-roll.jpg"}, {"id": "chicken-namban-roll", "n": "Chicken Namban Roll", "img": "img/chicken-namban-roll.jpg"}, {"id": "special-okinawa-roll", "n": "Special Okinawa Roll", "img": "img/special-okinawa-roll.jpg"}, {"id": "unagi-roll", "n": "Unagi Roll", "img": "img/unagi-roll.jpg"}, {"id": "kagoshima-roll", "n": "Kagoshima Roll", "img": "img/kagoshima-roll.jpg"}, {"id": "sukiyaki-beef-roll", "n": "Sukiyaki Beef Roll", "img": "img/sukiyaki-beef-roll.jpg"}]}, {"c": "Philadelphia & Specials", "jp": "フィラデルフィア", "note": "1 pc each", "items": [{"id": "philadelphia-fire-super-spicy", "n": "Philadelphia Fire Super Spicy", "img": "img/philadelphia-fire-super-spicy.jpg", "new": 1}, {"id": "philadelphia-edamame", "n": "Philadelphia Edamame", "img": "img/philadelphia-edamame.jpg", "new": 1}, {"id": "philadelphia-salmon-roll", "n": "Philadelphia Salmon Roll", "img": "img/philadelphia-salmon-roll.jpg", "new": 1}, {"id": "philadelphia-salmon-zuke", "n": "Philadelphia Salmon Zuke", "img": "img/philadelphia-salmon-zuke.jpg", "new": 1}, {"id": "philadelphia-unagi-cheese", "n": "Philadelphia Unagi Cheese", "img": "img/philadelphia-unagi-cheese.jpg", "new": 1}, {"id": "philadelphia-cheese-roll", "n": "Philadelphia Cheese Roll", "img": "img/philadelphia-cheese-roll.jpg", "new": 1}, {"id": "spicy-chuka-idako-roll", "n": "Spicy Chuka Idako Roll", "img": "img/spicy-chuka-idako-roll.jpg", "new": 1}]}, {"c": "Maki", "jp": "巻き", "note": "3 pcs each", "items": [{"id": "salmon-skin-maki", "n": "Salmon Skin Maki", "img": "img/salmon-skin-maki.jpg"}, {"id": "california-maki", "n": "California Maki", "img": "img/california-maki.jpg"}, {"id": "chicken-teriyaki-maki", "n": "Chicken Teriyaki Maki", "img": "img/chicken-teriyaki-maki.jpg"}, {"id": "beef-sukiyaki-maki", "n": "Beef Sukiyaki Maki", "img": "img/beef-sukiyaki-maki.jpg"}, {"id": "salmon-maki", "n": "Salmon Maki", "img": "img/salmon-maki.jpg"}]}, {"c": "Bowls", "jp": "丼", "note": "Mini donburi", "items": [{"id": "original-poke-bowl", "n": "Original Poke Bowl", "img": "img/original-poke-bowl.jpg", "new": 1}, {"id": "saikoro-cube-cut-steak-don", "n": "Saikoro Cube Cut Steak Don", "img": "img/saikoro-cube-cut-steak-don.jpg"}, {"id": "ultimate-truffle-gyu-don", "n": "Ultimate Truffle Gyu Don", "img": "img/ultimate-truffle-gyu-don.jpg"}, {"id": "salmon-fried-rice", "n": "Salmon Fried Rice", "img": "img/salmon-fried-rice.jpg"}, {"id": "beef-teriyaki-don", "n": "Beef Teriyaki Don", "img": "img/beef-teriyaki-don.jpg"}]}, {"c": "Mini Noodle", "jp": "小さな麺", "note": "", "items": [{"id": "gyu-truffle-ramen", "n": "Gyu Truffle Ramen", "img": "img/gyu-truffle-ramen.jpg"}, {"id": "spicy-abura-ramen", "n": "Spicy Abura Ramen", "img": "img/spicy-abura-ramen.jpg"}, {"id": "ultimate-truffle-tori-dry-ramen", "n": "Ultimate Truffle Tori Dry Ramen", "img": "img/ultimate-truffle-tori-dry-ramen.jpg"}, {"id": "niku-udon", "n": "Niku Udon", "img": "img/niku-udon.jpg"}, {"id": "special-udon-cream", "n": "Special Udon Cream", "img": "img/special-udon-cream.jpg"}]}, {"c": "Crispy Nori & Taco", "jp": "", "note": "1 pc each", "items": [{"id": "spicy-salmon-crispy-nori", "n": "Spicy Salmon Crispy Nori", "img": "img/spicy-salmon-crispy-nori.jpg", "new": 1}, {"id": "richize-salmon-crispy-nori", "n": "Richize Salmon Crispy Nori", "img": "img/richize-salmon-crispy-nori.jpg", "new": 1}, {"id": "bbq-salmon-crispy-nori", "n": "BBQ Salmon Crispy Nori", "img": "img/bbq-salmon-crispy-nori.jpg", "new": 1}, {"id": "salmon-taco", "n": "Salmon Taco", "img": "img/salmon-taco.jpg", "new": 1}, {"id": "unagi-taco", "n": "Unagi Taco", "img": "img/unagi-taco.jpg", "new": 1}]}, {"c": "Grilled", "jp": "焼き", "note": "", "items": [{"id": "beef-enoki-1pc", "n": "Beef Enoki (1pc)", "img": "img/beef-enoki-1pc.jpg"}, {"id": "tori-kawa-shioyaki-1pc", "n": "Tori Kawa Shioyaki (1pc)", "img": "img/tori-kawa-shioyaki-1pc.jpg"}, {"id": "tori-kawa-teriyaki-1pc", "n": "Tori Kawa Teriyaki (1pc)", "img": "img/tori-kawa-teriyaki-1pc.jpg"}, {"id": "salmon-head-shioyaki-1pc", "n": "Salmon Head Shioyaki (1pc)", "img": "img/salmon-head-shioyaki-1pc.jpg"}, {"id": "salmon-head-teriyaki-1pc", "n": "Salmon Head Teriyaki (1pc)", "img": "img/salmon-head-teriyaki-1pc.jpg"}, {"id": "wagyu-meatball-3pcs", "n": "Wagyu Meatball (3pcs)", "img": "img/wagyu-meatball-3pcs.jpg"}, {"id": "gyukatsu-cheese-4pcs", "n": "Gyukatsu Cheese (4pcs)", "img": "img/gyukatsu-cheese-4pcs.jpg"}, {"id": "gyukatsu-4pcs", "n": "Gyukatsu (4pcs)", "img": "img/gyukatsu-4pcs.jpg"}, {"id": "salmon-kushiyaki-1pc", "n": "Salmon Kushiyaki (1pc)", "img": "img/salmon-kushiyaki-1pc.jpg"}]}, {"c": "Fried", "jp": "フライ", "note": "", "items": [{"id": "chicken-karage-2pcs", "n": "Chicken Karage (2pcs)", "img": "img/chicken-karage-2pcs.jpg"}, {"id": "chicken-katsu-2pcs", "n": "Chicken Katsu (2pcs)", "img": "img/chicken-katsu-2pcs.jpg"}, {"id": "spicy-chicken-namban-2pcs", "n": "Spicy Chicken Namban (2pcs)", "img": "img/spicy-chicken-namban-2pcs.jpg"}, {"id": "ebi-tempura-1pc", "n": "Ebi Tempura (1pc)", "img": "img/ebi-tempura-1pc.jpg"}, {"id": "fried-salmon-ball-3pcs", "n": "Fried Salmon Ball (3pcs)", "img": "img/fried-salmon-ball-3pcs.jpg", "new": 1}]}, {"c": "Dessert", "jp": "デザート", "note": "", "items": [{"id": "ice-cream-chocolate", "n": "Ice Cream Chocolate", "img": "img/ice-cream-chocolate.jpg"}, {"id": "ice-cream-vanilla", "n": "Ice Cream Vanilla", "img": "img/ice-cream-chocolate.jpg"}, {"id": "ice-cream-strawberry", "n": "Ice Cream Strawberry", "img": "img/ice-cream-chocolate.jpg"}, {"id": "hokkaido-milk-pudding", "n": "Hokkaido Milk Pudding", "img": "img/hokkaido-milk-pudding.jpg"}, {"id": "panna-cotta", "n": "Panna Cotta", "img": "img/panna-cotta.jpg"}]}, {"c": "Cold Drinks", "jp": "冷たい飲み物", "note": "", "items": [{"id": "mineral-water", "n": "Mineral Water", "img": "img/mineral-water.jpg"}, {"id": "cold-ocha", "n": "Cold Ocha", "img": "img/mineral-water.jpg"}, {"id": "lemon-tea", "n": "Lemon Tea", "img": "img/mineral-water.jpg"}, {"id": "orange", "n": "Orange", "img": "img/mineral-water.jpg"}, {"id": "milo", "n": "Milo", "img": "img/mineral-water.jpg"}, {"id": "milk-tea", "n": "Milk Tea", "img": "img/mineral-water.jpg"}]}, {"c": "Hot Drinks", "jp": "熱い飲み物", "note": "", "items": [{"id": "mineral-water-hot", "n": "Mineral Water (Hot)", "img": "img/mineral-water-hot.jpg"}, {"id": "hot-ocha", "n": "Hot Ocha", "img": "img/mineral-water-hot.jpg"}, {"id": "milo-hot", "n": "Milo (Hot)", "img": "img/mineral-water-hot.jpg"}, {"id": "milk-tea-hot", "n": "Milk Tea (Hot)", "img": "img/mineral-water-hot.jpg"}, {"id": "cappucino", "n": "Cappucino", "img": "img/mineral-water-hot.jpg"}, {"id": "coffee-latte", "n": "Coffee Latte", "img": "img/mineral-water-hot.jpg"}, {"id": "black-coffee", "n": "Black Coffee", "img": "img/mineral-water-hot.jpg"}, {"id": "chococino", "n": "Chococino", "img": "img/mineral-water-hot.jpg"}]}]</script>
+<script>
+{
+const MENU = JSON.parse(document.getElementById('menuData').textContent);
+const ITEMS = {}; let ord = 0;
+MENU.forEach(c => c.items.forEach(i => { i.cat = c.c; i.o = ord++; ITEMS[i.id] = i; }));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guest';
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+const qs = new URLSearchParams(location.search);
+let TABLE = (qs.get('t') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 40);
+if (TABLE.length < 6) {
+  const a = 'abcdefghijkmnpqrstuvwxyz23456789'; TABLE = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => a[b % a.length]).join('');
+  try { history.replaceState(null, '', '?t=' + TABLE); } catch {}
+}
+let me = ls.get('ss.name', '');
+let db = null, mode = 'loading';
+let cart = {};      // docId -> {item, who, qty}
+let rounds = [];    // {id, meal, n, at, lines}
+let meal = 'm0';
+let ticks = new Set(ls.get('ss.ticks.' + TABLE, []));
+let tab = 'now', confirmSend = false, confirmMeal = false;
+
+/* ---------- menu render ---------- */
+$('cats').innerHTML = MENU.map((c, i) => `<button data-c="${i}">${esc(c.c)}</button>`).join('');
+$('menu').innerHTML = MENU.map((c, i) => `<section class="cat" id="cat-${i}" data-c="${i}">
+  <h2>${esc(c.c)} <small>${esc(c.jp)}${c.note ? ' · ' + esc(c.note) : ''}</small></h2>
+  <div class="grid">${c.items.map(it => `<div class="card" data-id="${it.id}" data-q="${esc(it.n.toLowerCase())}">
+    <div class="ph"><img src="${it.img}" alt="${esc(it.n)}" loading="lazy">${it.new ? '<span class="new">New</span>' : ''}<span class="tot" hidden></span></div>
+    <div class="info"><div class="nm">${esc(it.n)}</div><div class="oth"></div><div class="ctl"></div></div></div>`).join('')}</div></section>`).join('');
+
+function mine(id) { const d = cart[docId(id)]; return d ? d.qty : 0; }
+function docId(item) { return item + '~' + slug(me); }
+function byItem() {
+  const m = {};
+  for (const d of Object.values(cart)) {
+    if (!ITEMS[d.item] || !(d.qty > 0)) continue;
+    (m[d.item] ||= { total: 0, who: {} });
+    m[d.item].total += d.qty; m[d.item].who[d.who] = (m[d.item].who[d.who] || 0) + d.qty;
+  }
+  return m;
+}
+function paintCard(card, agg) {
+  const id = card.dataset.id, q = mine(id), a = agg[id];
+  const others = a ? Object.entries(a.who).filter(([w]) => w !== me) : [];
+  card.classList.toggle('has', !!a);
+  const tot = card.querySelector('.tot'); tot.hidden = !a; if (a) tot.textContent = a.total + '×';
+  card.querySelector('.oth').textContent = others.map(([w, n]) => `${w} ${n}`).join(' · ');
+  const ctl = card.querySelector('.ctl'), want = q ? 'step' + q : 'add';
+  if (ctl.dataset.s === want) return;
+  ctl.dataset.s = want;
+  ctl.innerHTML = q ? `<div class="step"><button data-d="-1" aria-label="One less">−</button><span>${q}</span><button data-d="1" aria-label="One more">+</button></div>`
+                    : `<button class="add" data-d="1">+ Add</button>`;
+}
+function render() {
+  const agg = byItem();
+  document.querySelectorAll('.card').forEach(c => paintCard(c, agg));
+  const n = mealRounds().length + 1, kinds = Object.keys(agg).length, pcs = Object.values(agg).reduce((s, a) => s + a.total, 0);
+  $('roundTitle').innerHTML = `Round <b>${n}</b>`;
+  $('roundSub').textContent = n === 1 ? 'Add what you want, then read it out together.' : `${n - 1} round${n > 2 ? 's' : ''} ordered so far. Keep going.`;
+  $('barTxt').textContent = kinds ? `Round ${n} · ${kinds} dish${kinds > 1 ? 'es' : ''} — read out` : `Round ${n} · nothing yet`;
+  $('barCnt').textContent = pcs;
+  $('meName').textContent = me || '…';
+  $('syncDot').classList.toggle('on', mode === 'sync');
+  $('syncDot').title = mode === 'sync' ? 'Synced with your table' : mode === 'local' ? 'This phone only' : 'Connecting…';
+  if ($('sheet').classList.contains('show')) renderSheet();
+}
+
+/* ---------- search & categories ---------- */
+$('search').addEventListener('input', () => {
+  const q = $('search').value.trim().toLowerCase(); let hits = 0;
+  document.querySelectorAll('section.cat').forEach(s => {
+    let any = 0;
+    s.querySelectorAll('.card').forEach(c => { const ok = !q || c.dataset.q.includes(q); c.hidden = !ok; any += ok; });
+    s.hidden = !any; hits += any;
+  });
+  $('noHits').style.display = hits ? 'none' : 'block';
+});
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('cat-' + b.dataset.c).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+});
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const i = e.target.dataset.c;
+  document.querySelectorAll('#cats button').forEach(b => b.classList.toggle('on', b.dataset.c === i));
+  $('cats').querySelector(`[data-c="${i}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}), { rootMargin: '-70px 0px -75% 0px' });
+document.querySelectorAll('section.cat').forEach(s => io.observe(s));
+
+/* ---------- writes (one at a time per doc, latest wins) ---------- */
+const want = {}, busy = {};
+function setMine(item, qty) {
+  if (!me) { askName(); return; }
+  qty = Math.max(0, Math.min(30, qty));
+  const id = docId(item);
+  if (qty) cart[id] = { item, who: me, qty }; else delete cart[id];
+  render();
+  if (mode === 'local') { saveLocal(); return; }
+  want[id] = { item, qty };
+  if (!busy[id]) flush(id);
+}
+async function flush(id) {
+  busy[id] = 1;
+  while (want[id]) {
+    const w = want[id]; delete want[id];
+    try {
+      const ref = db.doc('cart/' + id);
+      if (w.qty) await ref.set({ item: w.item, who: me, qty: w.qty, t: Date.now() }); else await ref.delete();
+    } catch (e) { writeFailed(e); }
+  }
+  busy[id] = 0;
+}
+function writeFailed(e) {
+  console.error(e);
+  if (e?.code === 'permission-denied') banner('Firebase refused the save. Check that the rules from firestore.rules are published (see README).');
+  else if (e?.code === 'resource-exhausted') toast("Firebase's free daily quota is used up. Try again tomorrow.");
+  else toast("Couldn't save that, check your connection.");
+}
+$('menu').addEventListener('click', e => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  const id = b.closest('.card').dataset.id;
+  setMine(id, mine(id) + +b.dataset.d);
+});
+
+/* ---------- read-out sheet ---------- */
+function mealRounds() { return rounds.filter(r => r.meal === meal).sort((a, b) => a.at - b.at); }
+function whoTxt(who) { return Object.entries(who).map(([w, n]) => `${w} ${n}`).join(' · '); }
+function renderSheet() {
+  $('tabNow').classList.toggle('on', tab === 'now'); $('tabPast').classList.toggle('on', tab === 'past');
+  const body = $('sheetBody'), n = mealRounds().length + 1;
+  if (tab === 'now') {
+    const agg = byItem(), ids = Object.keys(agg).sort((a, b) => ITEMS[a].o - ITEMS[b].o);
+    if (!ids.length) { body.innerHTML = `<p class="none">Round ${n} is empty. Add dishes from the menu first.</p>`; return; }
+    let last = '', html = `<p class="hint">Round ${n}. Read each line to the waiter and tap it to tick it off.</p>`;
+    for (const id of ids) {
+      const it = ITEMS[id], a = agg[id];
+      if (it.cat !== last) { html += `<div class="grp">${esc(it.cat)}</div>`; last = it.cat; }
+      html += `<button class="row${ticks.has(id) ? ' done' : ''}" data-tick="${id}"><span class="ck">${ticks.has(id) ? '✓' : ''}</span><span class="q">${a.total}×</span><img src="${it.img}" alt=""><span class="t">${esc(it.n)}<small>${esc(whoTxt(a.who))}</small></span></button>`;
+    }
+    const pcs = Object.values(agg).reduce((s, a) => s + a.total, 0), done = ids.filter(i => ticks.has(i)).length;
+    html += `<div class="totline"><span>${ids.length} dishes · ${pcs} in total</span><span>${done}/${ids.length} read</span></div>
+      <div class="acts"><button class="btn" id="copyBtn">Copy as text</button>
+      <button class="btn main" id="sendBtn">${confirmSend ? 'Tap again to confirm' : `Waiter has it → start round ${n + 1}`}</button></div>`;
+    body.innerHTML = html;
+  } else {
+    const rs = mealRounds().reverse();
+    let html = rs.length ? `<p class="hint">Tap “Again” to add a dish to your current round.</p>` : `<p class="none">No rounds sent yet this meal.</p>`;
+    for (const r of rs) {
+      const pcs = r.lines.reduce((s, l) => s + l.qty, 0);
+      html += `<div class="rnd"><h3>Round ${r.n} <small>${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${pcs} pcs</small></h3>
+        ${r.lines.filter(l => ITEMS[l.item]).map(l => `<div class="rl"><span class="t">${l.qty}× ${esc(ITEMS[l.item].n)}<small>${esc(whoTxt(l.who || {}))}</small></span><button data-again="${l.item}" data-n="${(l.who || {})[me] || 1}">+ Again</button></div>`).join('')}
+        <div class="acts"><button class="btn" data-repeat="${esc(r.id)}">Repeat my part of round ${r.n}</button></div></div>`;
+    }
+    html += `<div class="acts"><button class="btn warn" id="mealBtn">${confirmMeal ? 'Tap again: clears this list for everyone' : 'Start a new meal'}</button></div>`;
+    body.innerHTML = html;
+  }
+}
+$('sheetBody').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.tick) { const id = t.dataset.tick; ticks.has(id) ? ticks.delete(id) : ticks.add(id); ls.set('ss.ticks.' + TABLE, [...ticks]); renderSheet(); return; }
+  if (t.id === 'copyBtn') {
+    const agg = byItem(), ids = Object.keys(agg).sort((a, b) => ITEMS[a].o - ITEMS[b].o);
+    const txt = `Round ${mealRounds().length + 1}\n` + ids.map(i => `${agg[i].total}x ${ITEMS[i].n}`).join('\n');
+    try { await navigator.clipboard.writeText(txt); toast('Copied'); } catch { toast("Copy isn't allowed here"); }
+    return;
+  }
+  if (t.id === 'sendBtn') { if (!confirmSend) { confirmSend = true; renderSheet(); setTimeout(() => { confirmSend = false; renderSheet(); }, 4000); return; } confirmSend = false; sendRound(); return; }
+  if (t.id === 'mealBtn') { if (!confirmMeal) { confirmMeal = true; renderSheet(); setTimeout(() => { confirmMeal = false; renderSheet(); }, 4000); return; } confirmMeal = false; newMeal(); return; }
+  if (t.dataset.again) { setMine(t.dataset.again, mine(t.dataset.again) + (+t.dataset.n || 1)); toast('Added to round ' + (mealRounds().length + 1)); return; }
+  if (t.dataset.repeat) {
+    const r = rounds.find(x => x.id === t.dataset.repeat); if (!r) return;
+    let k = 0; r.lines.forEach(l => { const q = (l.who || {})[me]; if (q && ITEMS[l.item]) { setMine(l.item, mine(l.item) + q); k++; } });
+    toast(k ? `Added ${k} dish${k > 1 ? 'es' : ''} again` : 'You had nothing in that round');
+  }
+});
+async function sendRound() {
+  const agg = byItem(), ids = Object.keys(agg).sort((a, b) => ITEMS[a].o - ITEMS[b].o);
+  if (!ids.length) return;
+  const r = { meal, n: mealRounds().length + 1, at: Date.now(), by: me, lines: ids.map(i => ({ item: i, qty: agg[i].total, who: agg[i].who })) };
+  const rid = 'r' + r.at, docs = Object.keys(cart);
+  ticks.clear(); ls.set('ss.ticks.' + TABLE, []);
+  if (mode === 'local') { rounds.push({ id: rid, ...r }); cart = {}; saveLocal(); render(); tab = 'past'; renderSheet(); toast(`Round ${r.n} saved`); return; }
+  try {
+    await db.doc('rounds/' + rid).set(r);
+    rounds.push({ id: rid, ...r }); docs.forEach(d => delete cart[d]); render();
+    await Promise.all(docs.map(d => db.doc('cart/' + d).delete().catch(() => {})));
+    tab = 'past'; renderSheet(); toast(`Round ${r.n} saved. On to round ${r.n + 1}!`);
+  } catch (e) { writeFailed(e); }
+}
+async function newMeal() {
+  const m = 'm' + Date.now(), docs = Object.keys(cart);
+  meal = m; cart = {}; ticks.clear(); ls.set('ss.ticks.' + TABLE, []);
+  if (mode === 'local') { saveLocal(); render(); return; }
+  try { await db.doc('meta/current').set({ meal: m, started: Date.now(), by: me }); await Promise.all(docs.map(d => db.doc('cart/' + d).delete().catch(() => {}))); toast('New meal started'); }
+  catch (e) { writeFailed(e); }
+  render();
+}
+function openSheet() { tab = 'now'; $('sheet').classList.add('show'); renderSheet(); }
+$('openSheet').onclick = openSheet;
+$('closeSheet').onclick = () => $('sheet').classList.remove('show');
+$('tabNow').onclick = () => { tab = 'now'; renderSheet(); };
+$('tabPast').onclick = () => { tab = 'past'; renderSheet(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('show'); });
+
+/* ---------- name ---------- */
+function askName() { $('nameInput').value = me; $('nameModal').classList.add('show'); setTimeout(() => $('nameInput').focus(), 50); }
+$('renameBtn').onclick = askName;
+$('nameForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('nameInput').value.trim().slice(0, 20); if (!v) return;
+  if (v !== me && me && mode !== 'loading') {           // move my current picks to the new name
+    const mineNow = Object.values(cart).filter(d => d.who === me).map(d => [d.item, d.qty]);
+    mineNow.forEach(([i]) => setMine(i, 0)); me = v; mineNow.forEach(([i, q]) => setMine(i, q));
+  }
+  me = v; ls.set('ss.name', me); $('nameModal').classList.remove('show'); render();
+});
+
+/* ---------- toast & banner ---------- */
+let tt; function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+function banner(s) { const b = $('banner'); b.textContent = s || ''; b.classList.toggle('show', !!s); }
+
+/* ---------- data: shared db, or this phone only ---------- */
+function saveLocal() { ls.set('ss.local.' + TABLE, { cart, rounds, meal }); }
+function goLocal(msg) {
+  if (mode === 'sync') return;
+  mode = 'local';
+  const s = ls.get('ss.local.' + TABLE, {}); cart = s.cart || {}; rounds = s.rounds || []; meal = s.meal || 'm0';
+  banner(msg); render();
+}
+async function connectFirebase() {
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || /PASTE/.test(cfg.apiKey)) return null;
+  const V = '11.10.0', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
+  const [{ initializeApp }, F] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-firestore.js')]);
+  const fs = F.getFirestore(initializeApp(cfg)), base = 'tables/' + TABLE + '/';
+  const wrap = s => ({ id: s.id, exists: s.exists(), data: () => s.data() });
+  return {
+    doc: p => { const r = F.doc(fs, base + p); return { set: d => F.setDoc(r, d), delete: () => F.deleteDoc(r), onSnapshot: (cb, err) => F.onSnapshot(r, s => cb(wrap(s)), err) }; },
+    collection: p => ({ onSnapshot: (cb, err) => F.onSnapshot(F.collection(fs, base + p), s => cb({ docs: s.docs.map(wrap) }), err) })
+  };
+}
+const timer = setTimeout(() => { if (mode === 'loading') banner('Still connecting to Firebase… check your connection.'); }, 10000);
+(async () => {
+  let d = null;
+  try { d = await connectFirebase(); } catch (e) { console.error(e); }
+  clearTimeout(timer);
+  if (!d) { goLocal(window.FIREBASE_CONFIG?.apiKey && !/PASTE/.test(window.FIREBASE_CONFIG.apiKey) ? "Couldn't reach Firebase: picks stay on this phone for now." : "Firebase isn't set up yet, so picks stay on this phone. Fill in firebase-config.js (see README)."); return; }
+  db = d; mode = 'sync'; banner(''); render();
+  Object.keys(want).forEach(id => busy[id] || flush(id));
+  const fail = e => { console.error(e); banner(e?.code === 'permission-denied' ? 'Firebase refused to load the order. Publish the rules from firestore.rules (see README).' : 'Lost the live connection. Reload the page to reconnect.'); };
+  db.doc('meta/current').onSnapshot(s => { const m = s.exists ? s.data().meal : 'm0'; if (m && m !== meal) { meal = m; ticks.clear(); } render(); }, fail);
+  db.collection('cart').onSnapshot(s => {
+    const next = {};
+    s.docs.forEach(x => { const v = x.data(); if (v && ITEMS[v.item] && v.qty > 0) next[x.id] = { item: v.item, who: String(v.who || '?').slice(0, 20), qty: Math.min(99, +v.qty | 0) }; });
+    for (const id in want) { const w = want[id]; if (w.qty) next[id] = { item: w.item, who: me, qty: w.qty }; else delete next[id]; }
+    cart = next; render();
+  }, fail);
+  db.collection('rounds').onSnapshot(s => {
+    rounds = s.docs.map(x => { const v = x.data() || {}; return { id: x.id, meal: v.meal || 'm0', n: +v.n || 0, at: +v.at || 0, lines: Array.isArray(v.lines) ? v.lines : [] }; });
+    render();
+  }, fail);
+})();
+
+$('inviteBtn').onclick = async () => {
+  const url = location.origin + location.pathname + '?t=' + TABLE;
+  if (navigator.share) { try { await navigator.share({ title: 'Our sushi order', text: 'Add what you want for the next round:', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Table link copied. Send it to your friend.'); } catch { toast(url); }
+};
+
+render();
+if (!me) askName();
+}
+</script>
+</body>
+</html>
